@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BizForge — Buy & Sell Businesses</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cream: #F5F0E8;
+  --warm-white: #FDFAF5;
+  --charcoal: #1A1814;
+  --deep: #0D0B09;
+  --amber: #E8A020;
+  --amber-light: #F5C55A;
+  --amber-glow: rgba(232,160,32,0.15);
+  --sage: #6B8C6B;
+  --muted: #8A8070;
+  --glass: rgba(253,250,245,0.06);
+  --glass-border: rgba(253,250,245,0.12);
+  --radius: 20px;
+  --radius-lg: 32px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--deep);
+  color: var(--cream);
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* CUSTOM CURSOR */
+.cursor {
+  position: fixed; top: 0; left: 0; z-index: 9999; pointer-events: none;
+}
+.cursor-dot {
+  width: 8px; height: 8px; background: var(--amber);
+  border-radius: 50%; transform: translate(-50%, -50%);
+  transition: transform 0.1s ease;
+}
+.cursor-ring {
+  position: fixed; top: 0; left: 0; z-index: 9998; pointer-events: none;
+  width: 36px; height: 36px; border: 1.5px solid rgba(232,160,32,0.4);
+  border-radius: 50%; transform: translate(-50%, -50%);
+  transition: transform 0.18s ease, width 0.2s ease, height 0.2s ease, border-color 0.2s ease;
+}
+body:has(a:hover) .cursor-ring,
+body:has(button:hover) .cursor-ring { width: 56px; height: 56px; border-color: var(--amber); }
+
+/* NOISE OVERLAY */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 1; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='1'/%3E%3C/svg%3E");
+  opacity: 0.03;
+}
+
+/* NAV */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  padding: 20px 48px;
+  display: flex; align-items: center; justify-content: space-between;
+  background: linear-gradient(to bottom, rgba(13,11,9,0.95), transparent);
+  backdrop-filter: blur(0px);
+}
+.nav-logo {
+  font-family: 'Syne', sans-serif; font-weight: 800; font-size: 22px;
+  color: var(--cream); letter-spacing: -0.5px; text-decoration: none;
+}
+.nav-logo span { color: var(--amber); }
+.nav-links { display: flex; gap: 36px; list-style: none; }
+.nav-links a {
+  font-size: 13px; font-weight: 400; color: var(--muted); text-decoration: none;
+  letter-spacing: 0.5px; transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--cream); }
+.nav-cta {
+  padding: 10px 24px; background: var(--amber); color: var(--deep);
+  font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px;
+  border: none; border-radius: 100px; cursor: none; letter-spacing: 0.3px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.nav-cta:hover { transform: scale(1.04); box-shadow: 0 0 32px rgba(232,160,32,0.4); }
+
+/* HERO */
+.hero {
+  min-height: 100vh; display: flex; align-items: center;
+  padding: 120px 48px 80px;
+  position: relative; overflow: hidden;
+}
+.hero-bg {
+  position: absolute; inset: 0; pointer-events: none;
+}
+.orb {
+  position: absolute; border-radius: 50%; filter: blur(80px);
+  animation: drift 12s ease-in-out infinite alternate;
+}
+.orb-1 { width: 600px; height: 600px; background: rgba(232,160,32,0.12); top: -100px; right: -100px; }
+.orb-2 { width: 400px; height: 400px; background: rgba(107,140,107,0.08); bottom: 0; left: -80px; animation-delay: -4s; }
+.orb-3 { width: 300px; height: 300px; background: rgba(232,160,32,0.06); top: 40%; left: 40%; animation-delay: -8s; }
+
+@keyframes drift {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(30px, -40px) scale(1.08); }
+}
+
+/* FLOATING CARDS */
+.hero-content { position: relative; z-index: 2; max-width: 680px; }
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 14px 6px 8px;
+  background: var(--glass); border: 1px solid var(--glass-border);
+  border-radius: 100px; font-size: 12px; color: var(--amber); font-weight: 500;
+  letter-spacing: 0.5px; margin-bottom: 28px; backdrop-filter: blur(12px);
+}
+.eyebrow-dot { width: 6px; height: 6px; background: var(--amber); border-radius: 50%; animation: pulse 2s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+
+h1 {
+  font-family: 'Syne', sans-serif; font-weight: 800;
+  font-size: clamp(48px, 7vw, 86px); line-height: 1.0;
+  letter-spacing: -3px; color: var(--cream); margin-bottom: 24px;
+}
+h1 .accent { color: var(--amber); display: block; }
+h1 .lighter { color: var(--muted); font-weight: 400; }
+
+.hero-sub {
+  font-size: 17px; line-height: 1.7; color: var(--muted); font-weight: 300;
+  max-width: 480px; margin-bottom: 44px;
+}
+
+.hero-actions { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.btn-primary {
+  padding: 16px 36px; background: var(--amber); color: var(--deep);
+  font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px;
+  border: none; border-radius: 100px; cursor: none;
+  transition: transform 0.2s, box-shadow 0.2s;
+  position: relative; overflow: hidden;
+}
+.btn-primary::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.2), transparent);
+  border-radius: 100px;
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 16px 48px rgba(232,160,32,0.4); }
+.btn-ghost {
+  padding: 16px 32px; background: transparent; color: var(--cream);
+  font-family: 'Syne', sans-serif; font-weight: 600; font-size: 15px;
+  border: 1px solid var(--glass-border); border-radius: 100px; cursor: none;
+  transition: background 0.2s, border-color 0.2s;
+}
+.btn-ghost:hover { background: var(--glass); border-color: rgba(253,250,245,0.25); }
+
+.hero-stats {
+  display: flex; gap: 40px; margin-top: 64px; padding-top: 40px;
+  border-top: 1px solid var(--glass-border);
+}
+.stat-val { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 28px; color: var(--cream); }
+.stat-lbl { font-size: 12px; color: var(--muted); margin-top: 4px; letter-spacing: 0.5px; }
+
+/* FLOATING BUSINESS CARDS (ANTI-GRAVITY) */
+.hero-float { position: absolute; right: 48px; top: 50%; transform: translateY(-50%); z-index: 2; width: 340px; }
+.float-card {
+  background: var(--glass); border: 1px solid var(--glass-border);
+  border-radius: var(--radius); padding: 20px 24px;
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  position: absolute;
+}
+.float-card:nth-child(1) { top: 0; left: 0; right: 0; animation: float1 6s ease-in-out infinite; }
+.float-card:nth-child(2) { top: 140px; left: 40px; right: -20px; animation: float2 7s ease-in-out infinite; }
+.float-card:nth-child(3) { top: 290px; left: -20px; right: 40px; animation: float3 8s ease-in-out infinite; }
+.float-card:nth-child(4) { top: 430px; left: 20px; right: 0; animation: float1 5.5s ease-in-out infinite reverse; }
+
+@keyframes float1 { 0%,100%{transform:translateY(0) rotate(-1deg)} 50%{transform:translateY(-14px) rotate(0.5deg)} }
+@keyframes float2 { 0%,100%{transform:translateY(0) rotate(1deg)} 50%{transform:translateY(-18px) rotate(-0.5deg)} }
+@keyframes float3 { 0%,100%{transform:translateY(0) rotate(-0.5deg)} 50%{transform:translateY(-10px) rotate(1deg)} }
+
+.card-tag {
+  font-size: 10px; font-weight: 600; letter-spacing: 1px; color: var(--amber);
+  text-transform: uppercase; margin-bottom: 8px;
+}
+.card-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px; color: var(--cream); margin-bottom: 4px; }
+.card-detail { font-size: 12px; color: var(--muted); }
+.card-price { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 18px; color: var(--amber); margin-top: 12px; }
+.card-badge {
+  display: inline-block; padding: 3px 10px;
+  background: rgba(107,140,107,0.2); color: #9DC89D;
+  border-radius: 100px; font-size: 11px; font-weight: 500; margin-top: 8px;
+}
+
+/* MARKETPLACE SECTION */
+.section { padding: 100px 48px; position: relative; }
+.section-label {
+  font-size: 11px; font-weight: 600; letter-spacing: 2px; color: var(--amber);
+  text-transform: uppercase; margin-bottom: 16px;
+}
+.section-title {
+  font-family: 'Syne', sans-serif; font-weight: 800;
+  font-size: clamp(32px, 4vw, 52px); letter-spacing: -2px;
+  color: var(--cream); margin-bottom: 16px; line-height: 1.1;
+}
+.section-sub { font-size: 16px; color: var(--muted); font-weight: 300; max-width: 500px; line-height: 1.7; }
+
+/* FILTER BAR */
+.filter-bar {
+  display: flex; gap: 8px; flex-wrap: wrap; margin: 48px 0 40px;
+}
+.filter-btn {
+  padding: 8px 18px; border-radius: 100px; font-size: 13px; font-weight: 500;
+  border: 1px solid var(--glass-border); background: var(--glass); color: var(--muted);
+  cursor: none; transition: all 0.2s; backdrop-filter: blur(8px);
+}
+.filter-btn.active, .filter-btn:hover {
+  background: var(--amber); color: var(--deep); border-color: var(--amber); font-weight: 600;
+}
+
+/* LISTINGS GRID */
+.listings {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px;
+}
+.listing-card {
+  background: linear-gradient(135deg, rgba(253,250,245,0.05), rgba(253,250,245,0.02));
+  border: 1px solid var(--glass-border); border-radius: var(--radius-lg);
+  padding: 28px; cursor: none; transition: transform 0.3s ease, border-color 0.3s, box-shadow 0.3s;
+  position: relative; overflow: hidden;
+}
+.listing-card::before {
+  content: ''; position: absolute; inset: 0; border-radius: var(--radius-lg);
+  background: radial-gradient(circle at 50% 0%, rgba(232,160,32,0.08), transparent 60%);
+  opacity: 0; transition: opacity 0.3s;
+}
+.listing-card:hover { transform: translateY(-6px); border-color: rgba(232,160,32,0.3); box-shadow: 0 24px 60px rgba(0,0,0,0.4); }
+.listing-card:hover::before { opacity: 1; }
+
+.listing-industry {
+  display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px;
+}
+.ind-icon {
+  width: 48px; height: 48px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; background: var(--amber-glow);
+}
+.listing-status {
+  padding: 4px 12px; border-radius: 100px; font-size: 11px; font-weight: 600;
+}
+.status-hot { background: rgba(220,80,60,0.15); color: #E87060; }
+.status-new { background: rgba(107,140,107,0.15); color: #9DC89D; }
+.status-feat { background: rgba(232,160,32,0.15); color: var(--amber); }
+
+.listing-name {
+  font-family: 'Syne', sans-serif; font-weight: 700; font-size: 18px;
+  color: var(--cream); margin-bottom: 6px; line-height: 1.2;
+}
+.listing-desc { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 20px; }
+.listing-metrics {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px;
+}
+.metric-box { background: rgba(253,250,245,0.04); border-radius: 12px; padding: 12px 14px; }
+.metric-box .mv { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 16px; color: var(--cream); }
+.metric-box .ml { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.listing-price {
+  font-family: 'Syne', sans-serif; font-weight: 800; font-size: 22px; color: var(--amber);
+}
+.listing-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
+.listing-age { font-size: 12px; color: var(--muted); }
+.listing-view {
+  padding: 8px 18px; background: var(--glass); border: 1px solid var(--glass-border);
+  border-radius: 100px; font-size: 13px; font-weight: 600; color: var(--cream);
+  cursor: none; transition: background 0.2s;
+}
+.listing-view:hover { background: rgba(232,160,32,0.2); border-color: var(--amber); }
+
+/* CHATBOT BUILDER SECTION */
+.chatbot-section {
+  padding: 100px 48px; background: linear-gradient(135deg, rgba(232,160,32,0.04), transparent);
+  border-top: 1px solid var(--glass-border); border-bottom: 1px solid var(--glass-border);
+}
+.chatbot-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
+
+.builder-steps { display: flex; flex-direction: column; gap: 24px; }
+.step {
+  display: flex; gap: 20px; align-items: flex-start;
+  padding: 20px 24px; border-radius: var(--radius);
+  border: 1px solid transparent; transition: all 0.3s; cursor: none;
+}
+.step.active {
+  background: var(--glass); border-color: var(--glass-border); backdrop-filter: blur(12px);
+}
+.step:hover { background: var(--glass); border-color: var(--glass-border); }
+.step-num {
+  width: 32px; height: 32px; border-radius: 50%; background: var(--amber-glow);
+  border: 1px solid rgba(232,160,32,0.3); display: flex; align-items: center; justify-content: center;
+  font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px; color: var(--amber); flex-shrink: 0;
+}
+.step-content h3 { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 16px; color: var(--cream); margin-bottom: 4px; }
+.step-content p { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+/* CHATBOT PREVIEW */
+.chat-preview {
+  background: var(--glass); border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg); overflow: hidden; backdrop-filter: blur(20px);
+}
+.chat-header {
+  padding: 16px 20px; border-bottom: 1px solid var(--glass-border);
+  display: flex; align-items: center; gap: 12px;
+}
+.chat-avatar {
+  width: 36px; height: 36px; border-radius: 50%; background: var(--amber-glow);
+  border: 1px solid rgba(232,160,32,0.3); display: flex; align-items: center; justify-content: center; font-size: 16px;
+}
+.chat-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px; color: var(--cream); }
+.chat-status { font-size: 11px; color: var(--sage); display: flex; align-items: center; gap: 4px; }
+.chat-status::before { content: ''; width: 6px; height: 6px; background: var(--sage); border-radius: 50%; display: inline-block; }
+
+.chat-messages { padding: 20px; display: flex; flex-direction: column; gap: 16px; min-height: 280px; }
+.msg { max-width: 78%; animation: msgIn 0.4s ease both; }
+@keyframes msgIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+.msg-bot .msg-bubble {
+  background: rgba(253,250,245,0.07); border: 1px solid var(--glass-border);
+  border-radius: 16px 16px 16px 4px; padding: 12px 16px;
+  font-size: 13px; color: var(--cream); line-height: 1.6;
+}
+.msg-user { align-self: flex-end; }
+.msg-user .msg-bubble {
+  background: var(--amber); border-radius: 16px 16px 4px 16px;
+  padding: 12px 16px; font-size: 13px; color: var(--deep); font-weight: 500; line-height: 1.6;
+}
+.msg-time { font-size: 10px; color: var(--muted); margin-top: 4px; padding: 0 4px; }
+.msg-user .msg-time { text-align: right; }
+
+.chat-input-row {
+  padding: 16px 20px; border-top: 1px solid var(--glass-border);
+  display: flex; gap: 10px; align-items: center;
+}
+.chat-input {
+  flex: 1; background: rgba(253,250,245,0.05); border: 1px solid var(--glass-border);
+  border-radius: 100px; padding: 10px 16px; font-size: 13px; color: var(--cream);
+  font-family: 'DM Sans', sans-serif; outline: none;
+}
+.chat-input::placeholder { color: var(--muted); }
+.chat-send {
+  width: 36px; height: 36px; background: var(--amber); border: none; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; cursor: none; font-size: 16px;
+  transition: transform 0.2s;
+}
+.chat-send:hover { transform: scale(1.1); }
+
+/* HOW IT WORKS */
+.how-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 60px; }
+.how-card {
+  padding: 32px 28px; border-radius: var(--radius-lg);
+  background: var(--glass); border: 1px solid var(--glass-border);
+  backdrop-filter: blur(12px); transition: transform 0.3s;
+}
+.how-card:hover { transform: translateY(-4px); }
+.how-num {
+  font-family: 'Syne', sans-serif; font-weight: 800; font-size: 48px;
+  color: rgba(232,160,32,0.2); line-height: 1; margin-bottom: 20px; letter-spacing: -2px;
+}
+.how-icon { font-size: 28px; margin-bottom: 16px; }
+.how-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 18px; color: var(--cream); margin-bottom: 10px; }
+.how-desc { font-size: 14px; color: var(--muted); line-height: 1.7; }
+
+/* PRICING */
+.pricing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 60px; }
+.pricing-card {
+  padding: 36px 32px; border-radius: var(--radius-lg); border: 1px solid var(--glass-border);
+  background: var(--glass); backdrop-filter: blur(12px); transition: transform 0.3s;
+  position: relative; overflow: hidden;
+}
+.pricing-card:hover { transform: translateY(-4px); }
+.pricing-card.featured {
+  border-color: var(--amber); background: linear-gradient(135deg, rgba(232,160,32,0.08), rgba(232,160,32,0.02));
+}
+.pricing-card.featured::before {
+  content: 'MOST POPULAR'; position: absolute; top: 20px; right: -28px;
+  background: var(--amber); color: var(--deep); font-size: 10px; font-weight: 700; letter-spacing: 1px;
+  padding: 4px 40px; transform: rotate(45deg);
+}
+.plan-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; margin-bottom: 12px; }
+.plan-price { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 42px; color: var(--cream); letter-spacing: -2px; line-height: 1; margin-bottom: 4px; }
+.plan-price span { font-size: 18px; font-weight: 400; color: var(--muted); letter-spacing: 0; }
+.plan-desc { font-size: 13px; color: var(--muted); margin-bottom: 28px; line-height: 1.5; }
+.plan-features { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-bottom: 32px; }
+.plan-features li { font-size: 13px; color: var(--cream); display: flex; gap: 10px; align-items: flex-start; line-height: 1.5; }
+.plan-features li::before { content: '✦'; color: var(--amber); font-size: 10px; margin-top: 3px; flex-shrink: 0; }
+.plan-btn {
+  width: 100%; padding: 14px; border-radius: 100px;
+  font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px;
+  cursor: none; transition: all 0.2s; border: 1px solid var(--glass-border);
+  background: var(--glass); color: var(--cream);
+}
+.plan-btn:hover { background: rgba(253,250,245,0.1); }
+.pricing-card.featured .plan-btn { background: var(--amber); color: var(--deep); border-color: var(--amber); }
+.pricing-card.featured .plan-btn:hover { box-shadow: 0 8px 32px rgba(232,160,32,0.4); transform: scale(1.02); }
+
+/* FOOTER */
+footer {
+  padding: 60px 48px; border-top: 1px solid var(--glass-border);
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: gap;
+}
+.footer-logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 20px; color: var(--cream); }
+.footer-logo span { color: var(--amber); }
+.footer-copy { font-size: 12px; color: var(--muted); }
+.footer-links { display: flex; gap: 24px; }
+.footer-links a { font-size: 12px; color: var(--muted); text-decoration: none; transition: color 0.2s; }
+.footer-links a:hover { color: var(--cream); }
+
+/* SCROLL REVEAL */
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.7s ease, transform 0.7s ease; }
+.reveal.visible { opacity: 1; transform: translateY(0); }
+
+/* CHATBOT BUILDER TAB BAR */
+.builder-tabs { display: flex; gap: 8px; margin-bottom: 24px; }
+.btab {
+  padding: 7px 16px; font-size: 12px; font-weight: 600;
+  border-radius: 100px; border: 1px solid var(--glass-border);
+  background: transparent; color: var(--muted); cursor: none; transition: all 0.2s;
+}
+.btab.active { background: var(--amber); color: var(--deep); border-color: var(--amber); }
+
+/* TRUST BADGES */
+.trust-bar {
+  padding: 32px 48px; border-top: 1px solid var(--glass-border);
+  display: flex; gap: 48px; align-items: center; flex-wrap: wrap;
+  justify-content: center;
+}
+.trust-item { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+.trust-icon { font-size: 18px; }
+
+/* RESPONSIVE */
+@media (max-width: 900px) {
+  nav { padding: 16px 24px; }
+  .hero { padding: 120px 24px 80px; }
+  .hero-float { display: none; }
+  .chatbot-layout { grid-template-columns: 1fr; }
+  .how-grid { grid-template-columns: 1fr; }
+  .pricing-grid { grid-template-columns: 1fr; }
+  .section { padding: 64px 24px; }
+  footer { flex-direction: column; gap: 24px; text-align: center; }
+}
+</style>
+</head>
+<body>
+
+<!-- Custom Cursor -->
+<div class="cursor cursor-dot" id="dot"></div>
+<div class="cursor-ring" id="ring"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">Biz<span>Forge</span></a>
+  <ul class="nav-links">
+    <li><a href="#listings">Marketplace</a></li>
+    <li><a href="#chatbot">AI Chatbot</a></li>
+    <li><a href="#how">How it works</a></li>
+    <li><a href="#pricing">Pricing</a></li>
+  </ul>
+  <button class="nav-cta">List Your Business</button>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div class="hero-content">
+    <div class="eyebrow"><div class="eyebrow-dot"></div> The Future of Business Transactions</div>
+    <h1>
+      Buy & Sell<br>
+      <span class="accent">Businesses</span>
+      <span class="lighter">Smarter</span>
+    </h1>
+    <p class="hero-sub">
+      The only marketplace with a built-in AI chatbot that qualifies buyers, answers questions, and closes deals — 24/7, while you sleep.
+    </p>
+    <div class="hero-actions">
+      <button class="btn-primary" onclick="document.getElementById('listings').scrollIntoView({behavior:'smooth'})">Browse Businesses</button>
+      <button class="btn-ghost" onclick="document.getElementById('chatbot').scrollIntoView({behavior:'smooth'})">Build AI Chatbot →</button>
+    </div>
+    <div class="hero-stats">
+      <div>
+        <div class="stat-val">2,400+</div>
+        <div class="stat-lbl">Active Listings</div>
+      </div>
+      <div>
+        <div class="stat-val">$180M</div>
+        <div class="stat-lbl">Total Transactions</div>
+      </div>
+      <div>
+        <div class="stat-val">94%</div>
+        <div class="stat-lbl">Deal Close Rate</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Business Cards (Anti-Gravity) -->
+  <div class="hero-float">
+    <div class="float-card">
+      <div class="card-tag">🛒 E-Commerce</div>
+      <div class="card-name">FreshCart Organic</div>
+      <div class="card-detail">3.2x revenue growth · 18k subscribers</div>
+      <div class="card-price">$240,000</div>
+      <span class="card-badge">🔥 Hot Listing</span>
+    </div>
+    <div class="float-card">
+      <div class="card-tag">⚙️ SaaS</div>
+      <div class="card-name">InvoiceWave Pro</div>
+      <div class="card-detail">$14k MRR · 98% retention</div>
+      <div class="card-price">$520,000</div>
+      <span class="card-badge">✦ Featured</span>
+    </div>
+    <div class="float-card">
+      <div class="card-tag">📱 Mobile App</div>
+      <div class="card-name">FitTrack Premium</div>
+      <div class="card-detail">210k installs · 4.8★ rating</div>
+      <div class="card-price">$88,000</div>
+      <span class="card-badge">🆕 Just Listed</span>
+    </div>
+    <div class="float-card">
+      <div class="card-tag">📰 Media</div>
+      <div class="card-name">TechBrief Newsletter</div>
+      <div class="card-detail">62k subscribers · $8k/mo ad rev</div>
+      <div class="card-price">$160,000</div>
+      <span class="card-badge">✦ Featured</span>
+    </div>
+  </div>
+</section>
+
+<!-- TRUST BAR -->
+<div class="trust-bar">
+  <div class="trust-item"><span class="trust-icon">🔒</span> Escrow Protected</div>
+  <div class="trust-item"><span class="trust-icon">✅</span> Verified Financials</div>
+  <div class="trust-item"><span class="trust-icon">⚡</span> AI-Powered Matching</div>
+  <div class="trust-item"><span class="trust-icon">🤝</span> Dedicated Deal Broker</div>
+  <div class="trust-item"><span class="trust-icon">🌍</span> 40+ Countries</div>
+</div>
+
+<!-- MARKETPLACE -->
+<section class="section" id="listings">
+  <div class="section-label">Marketplace</div>
+  <div class="section-title reveal">Businesses<br>Available Now</div>
+  <p class="section-sub reveal">Browse verified businesses across every industry. All listings include audited financials and AI-powered due diligence reports.</p>
+
+  <div class="filter-bar reveal">
+    <button class="filter-btn active" onclick="filterListings('all', this)">All</button>
+    <button class="filter-btn" onclick="filterListings('saas', this)">SaaS</button>
+    <button class="filter-btn" onclick="filterListings('ecom', this)">E-Commerce</button>
+    <button class="filter-btn" onclick="filterListings('content', this)">Content</button>
+    <button class="filter-btn" onclick="filterListings('app', this)">Mobile Apps</button>
+    <button class="filter-btn" onclick="filterListings('service', this)">Services</button>
+  </div>
+
+  <div class="listings" id="listings-grid">
+    <!-- Card 1 -->
+    <div class="listing-card" data-cat="saas">
+      <div class="listing-industry">
+        <div class="ind-icon">⚙️</div>
+        <span class="listing-status status-feat">Featured</span>
+      </div>
+      <div class="listing-name">InvoiceWave Pro</div>
+      <div class="listing-desc">Profitable B2B invoicing SaaS with 4-year track record, high retention, and enterprise pipeline.</div>
+      <div class="listing-metrics">
+        <div class="metric-box"><div class="mv">$14k</div><div class="ml">Monthly Revenue</div></div>
+        <div class="metric-box"><div class="mv">98%</div><div class="ml">Retention Rate</div></div>
+        <div class="metric-box"><div class="mv">340</div><div class="ml">Active Users</div></div>
+        <div class="metric-box"><div class="mv">3.2x</div><div class="ml">Revenue Multiple</div></div>
+      </div>
+      <div class="listing-footer">
+        <div class="listing-price">$520,000</div>
+        <button class="listing-view">View →</button>
+      </div>
+      <div class="listing-age" style="margin-top:8px">Listed 3 days ago</div>
+    </div>
+
+    <!-- Card 2 -->
+    <div class="listing-card" data-cat="ecom">
+      <div class="listing-industry">
+        <div class="ind-icon">🛒</div>
+        <span class="listing-status status-hot">🔥 Hot</span>
+      </div>
+      <div class="listing-name">FreshCart Organic</div>
+      <div class="listing-desc">Subscription-based organic grocery delivery with loyal customer base and proprietary supply chain.</div>
+      <div class="listing-metrics">
+        <div class="metric-box"><div class="mv">$28k</div><div class="ml">Monthly Revenue</div></div>
+        <div class="metric-box"><div class="mv">18k</div><div class="ml">Subscribers</div></div>
+        <div class="metric-box"><div class="mv">3.2x</div><div class="ml">YoY Growth</div></div>
+        <div class="metric-box"><div class="mv">42%</div><div class="ml">Profit Margin</div></div>
+      </div>
+      <div class="listing-footer">
+        <div class="listing-price">$240,000</div>
+        <button class="listing-view">View →</button>
+      </div>
+      <div class="listing-age" style="margin-top:8px">Listed 1 day ago</div>
+    </div>
+
+    <!-- Card 3 -->
+    <div class="listing-card" data-cat="content">
+      <div class="listing-industry">
+        <div class="ind-icon">📰</div>
+        <span class="listing-status status-new">New</span>
+      </div>
+      <div class="listing-name">TechBrief Newsletter</div>
+      <div class="listing-desc">Premium B2B tech newsletter with a deeply engaged audience of senior decision-makers.</div>
+      <div class="listing-metrics">
+        <div class="metric-box"><div class="mv">62k</div><div class="ml">Subscribers</div></div>
+        <div class="metric-box"><div class="mv">48%</div><div class="ml">Open Rate</div></div>
+        <div class="metric-box"><div class="mv">$8k</div><div class="ml">Monthly Ad Rev</div></div>
+        <div class="metric-box"><div class="mv">2.8x</div><div class="ml">Rev Multiple</div></div>
+      </div>
+      <div class="listing-footer">
+        <div class="listing-price">$160,000</div>
+        <button class="listing-view">View →</button>
+      </div>
+      <div class="listing-age" style="margin-top:8px">Listed today</div>
+    </div>
+
+    <!-- Card 4 -->
+    <div class="listing-card" data-cat="app">
+      <div class="listing-industry">
+        <div class="ind-icon">📱</div>
+        <span class="listing-status status-feat">Featured</span>
+      </div>
+      <div class="listing-name">FitTrack Premium</div>
+      <div class="listing-desc">Top-rated fitness tracking app with a premium subscription model and global user base.</div>
+      <div class="listing-metrics">
+        <div class="metric-box"><div class="mv">210k</div><div class="ml">Installs</div></div>
+        <div class="metric-box"><div class="mv">4.8★</div><div class="ml">App Rating</div></div>
+        <div class="metric-box"><div class="mv">$6.2k</div><div class="ml">Monthly Revenue</div></div>
+        <div class="metric-box"><div class="mv">14k</div><div class="ml">Paid Users</div></div>
+      </div>
+      <div class="listing-footer">
+        <div class="listing-price">$88,000</div>
+        <button class="listing-view">View →</button>
+      </div>
+      <div class="listing-age" style="margin-top:8px">Listed 5 days ago</div>
+    </div>
+
+    <!-- Card 5 -->
+    <div class="listing-card" data-cat="saas">
+      <div class="listing-industry">
+        <div class="ind-icon">🤖</div>
+        <span class="listing-status status-hot">🔥 Hot</span>
+      </div>
+      <div class="listing-name">AutoReply AI</div>
+      <div class="listing-desc">AI-powered customer support automation SaaS serving 80+ agencies with strong NRR.</div>
+      <div class="listing-metrics">
+        <div class="metric-box"><div class="mv">$22k</div><div class="ml">MRR</div></div>
+        <div class="metric-box"><div class="mv">118%</div><div class="ml">Net Rev Retention</div></div>
+        <div class="metric-box"><div class="mv">82</div><div class="ml">Customers</div></div>
+        <div class="metric-box"><div class="mv">4.1x</div><div class="ml">Rev Multiple</div></div>
+      </div>
+      <div class="listing-footer">
+        <div class="listing-price">$1,080,000</div>
+        <button class="listing-view">View →</button>
+      </div>
+      <div class="listing-age" style="margin-top:8px">Listed 2 days ago</div>
+    </div>
+
+    <!-- Card 6 -->
+    <div class="listing-card" data-cat="service">
+      <div class="listing-industry">
+        <div class="ind-icon">🎨</div>
+        <span class="listing-status status-new">New</span>
+      </div>
+      <div class="listing-name">PixelStudio Agency</div>
+      <div class="listing-desc">Boutique design agency with 6-year retainer clients, lean team, and fully remote operations.</div>
+      <div class="listing-metrics">
+        <div class="metric-box"><div class="mv">$31k</div><div class="ml">Monthly Revenue</div></div>
+        <div class="metric-box"><div class="mv">24</div><div class="ml">Retainer Clients</div></div>
+        <div class="metric-box"><div class="mv">62%</div><div class="ml">Profit Margin</div></div>
+        <div class="metric-box"><div class="mv">1.8x</div><div class="ml">Rev Multiple</div></div>
+      </div>
+      <div class="listing-footer">
+        <div class="listing-price">$335,000</div>
+        <button class="listing-view">View →</button>
+      </div>
+      <div class="listing-age" style="margin-top:8px">Listed today</div>
+    </div>
+  </div>
+</section>
+
+<!-- AI CHATBOT BUILDER -->
+<section class="chatbot-section" id="chatbot">
+  <div class="chatbot-layout">
+    <div>
+      <div class="section-label">AI Chatbot Builder</div>
+      <div class="section-title reveal">Your Listings,<br>Always Online</div>
+      <p class="section-sub reveal" style="margin-bottom:40px">Build a custom AI chatbot for each listing in minutes. It qualifies buyers, answers questions, and books calls — no code needed.</p>
+
+      <div class="builder-steps">
+        <div class="step active reveal">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <h3>Train on your listing</h3>
+            <p>Paste your financials, description, and FAQs. The AI learns everything about your business in seconds.</p>
+          </div>
+        </div>
+        <div class="step reveal">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <h3>Customize personality & tone</h3>
+            <p>Set the chatbot's name, avatar, and tone — professional, friendly, or concise. Matches your brand.</p>
+          </div>
+        </div>
+        <div class="step reveal">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <h3>Qualify buyers automatically</h3>
+            <p>The AI asks smart screening questions, filters out tire-kickers, and only sends you serious buyers.</p>
+          </div>
+        </div>
+        <div class="step reveal">
+          <div class="step-num">4</div>
+          <div class="step-content">
+            <h3>Deploy anywhere</h3>
+            <p>Embed on your listing page, share a direct link, or connect to WhatsApp and email.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHAT PREVIEW -->
+    <div class="chat-preview reveal">
+      <div class="chat-header">
+        <div class="chat-avatar">🤖</div>
+        <div>
+          <div class="chat-name">InvoiceWave Assistant</div>
+          <div class="chat-status">Online — replies instantly</div>
+        </div>
+      </div>
+
+      <div class="chat-messages" id="chat-messages">
+        <div class="msg msg-bot" style="animation-delay:0.1s">
+          <div class="msg-bubble">Hi! I'm the AI assistant for InvoiceWave Pro. I can answer questions about financials, customers, and the transition plan. What would you like to know?</div>
+          <div class="msg-time">Just now</div>
+        </div>
+        <div class="msg msg-user" style="animation-delay:0.4s">
+          <div class="msg-bubble">What's the current monthly revenue?</div>
+          <div class="msg-time">Just now</div>
+        </div>
+        <div class="msg msg-bot" style="animation-delay:0.7s">
+          <div class="msg-bubble">The business generates $14,000 MRR with a 98% retention rate. Revenue has grown 22% YoY for the past 3 years. Audited P&L is available after NDA signing.</div>
+          <div class="msg-time">Just now</div>
+        </div>
+      </div>
+
+      <div class="chat-input-row">
+        <input class="chat-input" id="chat-input" type="text" placeholder="Ask about this business..." onkeydown="if(event.key==='Enter')sendMsg()">
+        <button class="chat-send" onclick="sendMsg()">↑</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section" id="how">
+  <div class="section-label">Process</div>
+  <div class="section-title reveal">From Listing<br>to Closed Deal</div>
+
+  <div class="how-grid">
+    <div class="how-card reveal">
+      <div class="how-num">01</div>
+      <div class="how-icon">📋</div>
+      <div class="how-title">List your business</div>
+      <div class="how-desc">Create your listing in 15 minutes. Connect your accounting software for auto-verified financials. No paperwork.</div>
+    </div>
+    <div class="how-card reveal">
+      <div class="how-num">02</div>
+      <div class="how-icon">🤖</div>
+      <div class="how-title">AI handles inquiries</div>
+      <div class="how-desc">Your custom chatbot qualifies every buyer 24/7. You only hear from pre-screened, serious prospects.</div>
+    </div>
+    <div class="how-card reveal">
+      <div class="how-num">03</div>
+      <div class="how-icon">📊</div>
+      <div class="how-title">Due diligence room</div>
+      <div class="how-desc">Secure data room with AI-generated due diligence report. Share documents with confidence and full audit trail.</div>
+    </div>
+    <div class="how-card reveal">
+      <div class="how-num">04</div>
+      <div class="how-icon">🤝</div>
+      <div class="how-title">Negotiate & agree</div>
+      <div class="how-desc">AI-assisted deal structuring. Our brokers guide both sides to a fair valuation and deal terms.</div>
+    </div>
+    <div class="how-card reveal">
+      <div class="how-num">05</div>
+      <div class="how-icon">🔒</div>
+      <div class="how-title">Escrow & transfer</div>
+      <div class="how-desc">Funds held in secure escrow. Assets transfer only when both parties confirm. Zero risk for both sides.</div>
+    </div>
+    <div class="how-card reveal">
+      <div class="how-num">06</div>
+      <div class="how-icon">🚀</div>
+      <div class="how-title">Handover & grow</div>
+      <div class="how-desc">30-day transition support from the seller. Buyer onboarding dashboard with all credentials and SOPs.</div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="section" id="pricing">
+  <div class="section-label">Pricing</div>
+  <div class="section-title reveal">Simple,<br>Transparent Fees</div>
+  <p class="section-sub reveal">Only pay when you sell. No hidden fees, no monthly subscriptions for sellers.</p>
+
+  <div class="pricing-grid">
+    <div class="pricing-card reveal">
+      <div class="plan-name">Starter</div>
+      <div class="plan-price">Free <span>/listing</span></div>
+      <div class="plan-desc">For sellers just getting started. List and get discovered.</div>
+      <ul class="plan-features">
+        <li>1 active listing</li>
+        <li>Basic AI chatbot (50 msgs/mo)</li>
+        <li>Verified financials badge</li>
+        <li>Marketplace visibility</li>
+        <li>5% success fee on sale</li>
+      </ul>
+      <button class="plan-btn">Get Started</button>
+    </div>
+
+    <div class="pricing-card featured reveal">
+      <div class="plan-name">Pro</div>
+      <div class="plan-price">$49 <span>/mo</span></div>
+      <div class="plan-desc">For serious sellers. Full AI chatbot and deal room included.</div>
+      <ul class="plan-features">
+        <li>5 active listings</li>
+        <li>Unlimited AI chatbot messages</li>
+        <li>AI buyer qualification</li>
+        <li>Secure due diligence data room</li>
+        <li>Priority search placement</li>
+        <li>Deal analytics dashboard</li>
+        <li>3.5% success fee on sale</li>
+      </ul>
+      <button class="plan-btn">Start Pro Trial</button>
+    </div>
+
+    <div class="pricing-card reveal">
+      <div class="plan-name">Agency</div>
+      <div class="plan-price">$199 <span>/mo</span></div>
+      <div class="plan-desc">For brokers and M&A advisors managing multiple deals.</div>
+      <ul class="plan-features">
+        <li>Unlimited listings</li>
+        <li>White-label chatbot (your brand)</li>
+        <li>CRM integrations</li>
+        <li>Dedicated deal broker</li>
+        <li>Custom valuation reports</li>
+        <li>API access</li>
+        <li>2% success fee on sale</li>
+      </ul>
+      <button class="plan-btn">Contact Sales</button>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">Biz<span>Forge</span></div>
+  <div class="footer-links">
+    <a href="#">Privacy</a>
+    <a href="#">Terms</a>
+    <a href="#">Support</a>
+    <a href="#">Blog</a>
+  </div>
+  <div class="footer-copy">© 2025 BizForge. All rights reserved.</div>
+</footer>
+
+<script>
+// CURSOR
+const dot = document.getElementById('dot');
+const ring = document.getElementById('ring');
+let mx = 0, my = 0, rx = 0, ry = 0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+function animateCursor() {
+  dot.style.left = mx + 'px'; dot.style.top = my + 'px';
+  rx += (mx - rx) * 0.12; ry += (my - ry) * 0.12;
+  ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+  requestAnimationFrame(animateCursor);
+}
+animateCursor();
+
+// SCROLL REVEAL
+const observer = new IntersectionObserver(entries => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      setTimeout(() => e.target.classList.add('visible'), 80);
+    }
+  });
+}, { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// FILTER
+function filterListings(cat, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.listing-card').forEach(card => {
+    if (cat === 'all' || card.dataset.cat === cat) {
+      card.style.display = '';
+      card.style.animation = 'msgIn 0.4s ease both';
+    } else {
+      card.style.display = 'none';
+    }
+  });
+}
+
+// CHATBOT
+const responses = {
+  'revenue': 'InvoiceWave generates $14,000 MRR. Revenue has grown 22% year-over-year for the past 3 years. Full P&L available after NDA.',
+  'profit': 'The business operates at a 54% profit margin. Owner works approximately 10 hours per week. Detailed financials available on request.',
+  'customers': 'There are 340 active paying customers, primarily SMBs. Average contract value is $41/month with 98% retention rate.',
+  'tech': 'Built on Ruby on Rails with a React frontend. Hosted on AWS. Full documentation and codebase transfer included in the sale.',
+  'reason': 'The founder is pursuing a new venture in the health tech space. Happy to stay on for a 60-day transition period.',
+  'valuation': 'Listed at $520,000 — approximately 3.1x annual revenue. Comparable SaaS businesses in this range have sold between 2.8x and 4x.',
+  'transition': 'The seller offers a 60-day handover including documentation, team introductions, and customer meetings. Very smooth transition.',
+  'default': 'Great question! I can share that InvoiceWave has strong fundamentals and a clean cap table. Would you like to schedule a call with the seller to discuss this further?'
+};
+
+function sendMsg() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+
+  const msgs = document.getElementById('chat-messages');
+  const userMsg = document.createElement('div');
+  userMsg.className = 'msg msg-user';
+  userMsg.innerHTML = `<div class="msg-bubble">${text}</div><div class="msg-time">Just now</div>`;
+  msgs.appendChild(userMsg);
+
+  setTimeout(() => {
+    const lower = text.toLowerCase();
+    let reply = responses.default;
+    for (const [key, val] of Object.entries(responses)) {
+      if (lower.includes(key)) { reply = val; break; }
+    }
+    const botMsg = document.createElement('div');
+    botMsg.className = 'msg msg-bot';
+    botMsg.innerHTML = `<div class="msg-bubble">${reply}</div><div class="msg-time">Just now</div>`;
+    msgs.appendChild(botMsg);
+    msgs.scrollTop = msgs.scrollHeight;
+  }, 700);
+
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+// STEP ACTIVE
+document.querySelectorAll('.step').forEach(step => {
+  step.addEventListener('click', () => {
+    document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+    step.classList.add('active');
+  });
+});
+</script>
+</body>
+</html>
